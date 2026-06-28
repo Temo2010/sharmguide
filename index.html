@@ -1,0 +1,2216 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sharm Archive | City Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Naskh+Arabic:wght@500;600&display=swap" rel="stylesheet">
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+    >
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"
+    >
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"
+    >
+    <style>
+        :root {
+            --bg: #f4f4f1;
+            --paper: #ffffff;
+            --line: #e7e7e2;
+            --line-strong: #d6d7d1;
+            --text-main: #101010;
+            --text-muted: #666866;
+            --shadow: 0 18px 50px rgba(0, 0, 0, 0.06);
+            --landmark: #b78d2f;
+            --restaurant: #8a4f45;
+            --shop: #44676a;
+            --hotel: #5d566f;
+            --all: #1e1f1d;
+            --ease: cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text-main);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            display: flex;
+            overflow: hidden;
+        }
+
+        button,
+        input,
+        select {
+            font: inherit;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        nav {
+            width: 288px;
+            min-width: 288px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            padding: 22px;
+            border-right: 1px solid var(--line);
+            background: var(--paper);
+        }
+
+        .brand-block,
+        .control-block {
+            background: var(--paper);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .brand-kicker,
+        .control-label,
+        .list-title {
+            font-size: 11px;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .brand-kicker {
+            margin-bottom: 8px;
+        }
+
+        .brand-title,
+        .page-title {
+            font-family: "Cormorant Garamond", serif;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+        }
+
+        .brand-title {
+            font-size: 38px;
+            line-height: 0.95;
+            margin-bottom: 8px;
+        }
+
+        .brand-copy,
+        .page-copy,
+        .status-text,
+        .list-count,
+        .item-card p,
+        .stats-copy {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .brand-copy {
+            font-size: 13px;
+        }
+
+        .control-block {
+            display: grid;
+            gap: 12px;
+        }
+
+        .language-select {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: #fbfbfa;
+            color: var(--text-main);
+            padding: 12px 14px;
+            outline: none;
+        }
+
+        .language-select:focus {
+            border-color: var(--line-strong);
+        }
+
+        .category-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .category-list button {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: #fbfbfa;
+            color: var(--text-main);
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: start;
+            transition: border-color 0.25s var(--ease), transform 0.25s var(--ease), background 0.25s var(--ease);
+        }
+
+        .category-list button:hover,
+        .category-list button:focus-visible {
+            border-color: var(--line-strong);
+            outline: none;
+            transform: translateX(3px);
+        }
+
+        .category-list button.active-cat {
+            background: #f5f5f2;
+            border-color: var(--text-main);
+        }
+
+        .category-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .category-name {
+            white-space: normal;
+            line-height: 1.2;
+        }
+
+        .category-count {
+            min-width: 34px;
+            padding: 6px 8px;
+            border-radius: 999px;
+            background: #efefea;
+            color: var(--text-muted);
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .status-text {
+            font-size: 12px;
+            min-height: 19px;
+        }
+
+        .status-text.error {
+            color: #7b3a36;
+        }
+
+        main {
+            flex: 1;
+            min-width: 0;
+            padding: 18px;
+        }
+
+        .shell {
+            height: calc(100vh - 36px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 30px;
+            border: 1px solid var(--line);
+            background: var(--paper);
+            box-shadow: var(--shadow);
+        }
+
+        .header-section {
+            padding: 28px 30px 22px;
+            border-bottom: 1px solid var(--line);
+            background: var(--paper);
+        }
+
+        .topline {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 20px;
+            margin-bottom: 18px;
+        }
+
+        .page-title {
+            font-size: clamp(40px, 5vw, 62px);
+            line-height: 0.92;
+            margin-bottom: 8px;
+        }
+
+        .page-copy {
+            max-width: 720px;
+            font-size: 14px;
+        }
+
+        .stats-chip {
+            min-width: 160px;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: #fafaf8;
+            padding: 16px 18px;
+        }
+
+        .stats-label {
+            font-size: 11px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+
+        .stats-number {
+            font-size: 34px;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+
+        .stats-copy {
+            font-size: 12px;
+        }
+
+        .search-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .search-row input {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: #fafaf8;
+            color: var(--text-main);
+            padding: 15px 18px;
+            outline: none;
+            transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+        }
+
+        .search-row input:focus {
+            border-color: var(--line-strong);
+            background: var(--paper);
+        }
+
+        .ghost-button,
+        .load-more {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--paper);
+            color: var(--text-main);
+            cursor: pointer;
+            transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+        }
+
+        .ghost-button:hover,
+        .ghost-button:focus-visible,
+        .load-more:hover,
+        .load-more:focus-visible {
+            border-color: var(--line-strong);
+            background: #fafaf8;
+            outline: none;
+        }
+
+        .ghost-button {
+            padding: 14px 16px;
+            min-width: 124px;
+        }
+
+        .layout-grid {
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: minmax(0, 1.7fr) minmax(320px, 0.78fr);
+        }
+
+        #map-area {
+            min-height: 0;
+            background: #f7f7f4;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .list-panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border-left: 1px solid var(--line);
+            background: #fbfbfa;
+        }
+
+        .list-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 20px 22px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .results-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 18px 18px 10px;
+        }
+
+        .item-card {
+            width: 100%;
+            display: block;
+            text-align: start;
+            border: 1px solid var(--line);
+            border-radius: 22px;
+            background: var(--paper);
+            padding: 18px;
+            margin-bottom: 14px;
+            transition: transform 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+        }
+
+        .item-card:hover,
+        .item-card:focus-within {
+            transform: translateY(-2px);
+            border-color: var(--line-strong);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.05);
+        }
+
+        .item-media,
+        .popup-media {
+            width: 100%;
+            overflow: hidden;
+            border-radius: 18px;
+            background: #f1f1ee;
+        }
+
+        .item-media {
+            margin-bottom: 14px;
+            aspect-ratio: 16 / 9;
+        }
+
+        .popup-media {
+            margin-bottom: 12px;
+            aspect-ratio: 16 / 9;
+        }
+
+        .item-image,
+        .popup-image {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+        }
+
+        .item-topline {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .cat-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 10px;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .item-card h3 {
+            font-size: 18px;
+            line-height: 1.2;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            hyphens: auto;
+        }
+
+        .item-description {
+            margin-top: 10px;
+            color: var(--text-muted);
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 10px;
+            border-radius: 999px;
+            background: #f1f1ee;
+            color: var(--text-muted);
+            font-size: 11px;
+        }
+
+        .item-actions,
+        .popup-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .action-link,
+        .action-button {
+            appearance: none;
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            background: #fafaf8;
+            color: var(--text-main);
+            padding: 9px 12px;
+            font-size: 12px;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color 0.25s var(--ease), background 0.25s var(--ease);
+        }
+
+        .action-link:hover,
+        .action-link:focus-visible,
+        .action-button:hover,
+        .action-button:focus-visible {
+            border-color: var(--line-strong);
+            background: #f1f1ee;
+            outline: none;
+        }
+
+        .load-more-wrap {
+            padding: 0 18px 18px;
+            border-top: 1px solid transparent;
+        }
+
+        .load-more {
+            width: 100%;
+            padding: 14px 16px;
+        }
+
+        .empty-state {
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            background: var(--paper);
+            padding: 22px;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        .empty-state p {
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        .map-pin {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: var(--pin-color);
+            border: 3px solid #ffffff;
+            box-shadow: 0 7px 18px rgba(0, 0, 0, 0.18);
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 18px;
+            box-shadow: 0 16px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .popup-card {
+            min-width: 220px;
+        }
+
+        .popup-card h3 {
+            font-size: 17px;
+            margin-bottom: 8px;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            hyphens: auto;
+        }
+
+        .popup-card p {
+            font-size: 12px;
+            line-height: 1.6;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .popup-meta {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 11px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .marker-cluster-small,
+        .marker-cluster-medium,
+        .marker-cluster-large {
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .marker-cluster-small div,
+        .marker-cluster-medium div,
+        .marker-cluster-large div {
+            background: rgba(17, 17, 17, 0.9);
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .results-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .results-list::-webkit-scrollbar-thumb {
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        [dir="rtl"] nav {
+            border-right: none;
+            border-left: 1px solid var(--line);
+        }
+
+        [dir="rtl"] .brand-title,
+        [dir="rtl"] .page-title {
+            font-family: "Noto Naskh Arabic", serif;
+            letter-spacing: 0;
+            line-height: 1.1;
+        }
+
+        [dir="rtl"] .category-list button:hover,
+        [dir="rtl"] .category-list button:focus-visible {
+            transform: translateX(-3px);
+        }
+
+        [dir="rtl"] .item-card,
+        [dir="rtl"] .popup-card,
+        [dir="rtl"] .brand-block,
+        [dir="rtl"] .header-section,
+        [dir="rtl"] .control-block {
+            text-align: right;
+        }
+
+        @media (max-width: 1080px) {
+            body {
+                flex-direction: column;
+                overflow: auto;
+            }
+
+            nav {
+                width: 100%;
+                min-width: 0;
+                height: auto;
+                border-right: none;
+                border-bottom: 1px solid var(--line);
+                padding: 14px;
+            }
+
+            [dir="rtl"] nav {
+                border-left: none;
+            }
+
+            main {
+                padding: 14px;
+            }
+
+            .shell {
+                height: auto;
+                min-height: calc(100vh - 180px);
+            }
+
+            .topline {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .stats-chip {
+                width: 100%;
+            }
+
+            .layout-grid {
+                grid-template-columns: 1fr;
+            }
+
+            #map-area {
+                min-height: 48vh;
+            }
+
+            .list-panel {
+                border-left: none;
+                border-top: 1px solid var(--line);
+            }
+        }
+
+        @media (max-width: 720px) {
+            nav {
+                gap: 12px;
+            }
+
+            .brand-block,
+            .control-block {
+                border-radius: 20px;
+                padding: 16px;
+            }
+
+            .brand-title {
+                font-size: 32px;
+            }
+
+            .category-list {
+                flex-direction: row;
+                overflow-x: auto;
+                padding-bottom: 4px;
+            }
+
+            .category-list li {
+                min-width: max-content;
+            }
+
+            .category-list button {
+                min-width: 168px;
+            }
+
+            .shell {
+                border-radius: 24px;
+            }
+
+            .header-section {
+                padding: 20px 18px 18px;
+            }
+
+            .page-title {
+                font-size: 42px;
+            }
+
+            .search-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .ghost-button {
+                width: 100%;
+            }
+
+            #map-area {
+                min-height: 42vh;
+            }
+
+            .list-head {
+                padding: 18px;
+            }
+
+            .results-list {
+                padding: 16px 16px 10px;
+            }
+
+            .load-more-wrap {
+                padding: 0 16px 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            main {
+                padding: 10px;
+            }
+
+            .shell {
+                border-radius: 20px;
+            }
+
+            .page-title {
+                font-size: 36px;
+            }
+
+            .brand-copy,
+            .page-copy {
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <section class="brand-block">
+            <p class="brand-kicker" id="siteKicker">Sharm El-Sheikh</p>
+            <h1 class="brand-title" id="siteTitle">Sharm Archive</h1>
+            <p class="brand-copy" id="siteSubtitle">Shops, restaurants, hotels, and landmarks</p>
+        </section>
+
+        <section class="control-block">
+            <label class="control-label" for="languageSelect" id="languageLabel">Language</label>
+            <select class="language-select" id="languageSelect">
+                <option value="en">English</option>
+                <option value="ar">العربية</option>
+                <option value="it">Italiano</option>
+                <option value="ru">Русский</option>
+                <option value="uk">Українська</option>
+            </select>
+        </section>
+
+        <section class="control-block">
+            <p class="control-label" id="browseLabel">Browse</p>
+            <ul class="category-list">
+                <li>
+                    <button class="active-cat" data-filter="all" type="button" aria-pressed="true">
+                        <span class="category-meta">
+                            <span class="swatch" style="background:var(--all);"></span>
+                            <span class="category-name" id="label-all">All</span>
+                        </span>
+                        <span class="category-count" id="count-all">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button data-filter="landmark" type="button" aria-pressed="false">
+                        <span class="category-meta">
+                            <span class="swatch" style="background:var(--landmark);"></span>
+                            <span class="category-name" id="label-landmark">Landmarks</span>
+                        </span>
+                        <span class="category-count" id="count-landmark">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button data-filter="restaurant" type="button" aria-pressed="false">
+                        <span class="category-meta">
+                            <span class="swatch" style="background:var(--restaurant);"></span>
+                            <span class="category-name" id="label-restaurant">Restaurants</span>
+                        </span>
+                        <span class="category-count" id="count-restaurant">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button data-filter="shop" type="button" aria-pressed="false">
+                        <span class="category-meta">
+                            <span class="swatch" style="background:var(--shop);"></span>
+                            <span class="category-name" id="label-shop">Shops</span>
+                        </span>
+                        <span class="category-count" id="count-shop">0</span>
+                    </button>
+                </li>
+                <li>
+                    <button data-filter="hotel" type="button" aria-pressed="false">
+                        <span class="category-meta">
+                            <span class="swatch" style="background:var(--hotel);"></span>
+                            <span class="category-name" id="label-hotel">Hotels</span>
+                        </span>
+                        <span class="category-count" id="count-hotel">0</span>
+                    </button>
+                </li>
+            </ul>
+        </section>
+
+        <p class="status-text" id="statusText" aria-live="polite"></p>
+    </nav>
+
+    <main>
+        <div class="shell">
+            <header class="header-section">
+                <div class="topline">
+                    <div>
+                        <h2 class="page-title" id="pageTitle">City Map</h2>
+                        <p class="page-copy" id="pageCopy">A clean map of shops, restaurants, hotels, and landmarks across Sharm El-Sheikh.</p>
+                    </div>
+                    <aside class="stats-chip">
+                        <div class="stats-label" id="resultsLabel">Results</div>
+                        <div class="stats-number" id="visibleCount">0</div>
+                        <div class="stats-copy" id="resultsSummary">0 results visible on the map.</div>
+                    </aside>
+                </div>
+
+                <div class="search-row">
+                    <label class="sr-only" for="universalSearch" id="searchLabel">Search places</label>
+                    <input type="text" id="universalSearch" placeholder="Search by name, cuisine, type, or address">
+                    <button class="ghost-button" type="button" id="fitMapButton">View all</button>
+                </div>
+            </header>
+
+            <div class="layout-grid">
+                <section id="map-area">
+                    <div id="map" aria-label="Map of places in Sharm El-Sheikh"></div>
+                </section>
+
+                <aside class="list-panel">
+                    <div class="list-head">
+                        <div>
+                            <p class="list-title" id="listTitle">Places</p>
+                            <p class="list-count" id="listCount">0 results</p>
+                        </div>
+                    </div>
+                    <div class="results-list" id="listPanel" role="list" aria-live="polite"></div>
+                    <div class="load-more-wrap">
+                        <button class="load-more" type="button" id="loadMoreButton" hidden>Show more</button>
+                    </div>
+                </aside>
+            </div>
+        </div>
+    </main>
+
+    <script
+        src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""
+    ></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+    <script>
+        const SHARM_CENTER = [27.915817, 34.32995];
+        const DEFAULT_BOUNDS = {
+            south: 27.83,
+            west: 34.23,
+            north: 28.03,
+            east: 34.46
+        };
+        const PAGE_SIZE = 40;
+        const CACHE_KEY = "sharm-archive-places-v2";
+        const CACHE_MAX_AGE = 1000 * 60 * 60 * 6;
+        const DETAIL_CACHE_KEY = "sharm-archive-place-details-v1";
+        const DETAIL_CACHE_MAX_AGE = 1000 * 60 * 60 * 24;
+
+        const CATEGORY_CONFIG = {
+            all: { color: "#1e1f1d" },
+            landmark: { color: "#b78d2f" },
+            restaurant: { color: "#8a4f45" },
+            shop: { color: "#44676a" },
+            hotel: { color: "#5d566f" }
+        };
+
+        const LANGUAGE_META = {
+            en: { dir: "ltr" },
+            ar: { dir: "rtl" },
+            it: { dir: "ltr" },
+            ru: { dir: "ltr" },
+            uk: { dir: "ltr" }
+        };
+
+        const TRANSLATIONS = {
+            en: {
+                documentTitle: "Sharm Archive | City Map",
+                siteKicker: "Sharm El-Sheikh",
+                siteTitle: "Sharm Archive",
+                siteSubtitle: "Shops, restaurants, hotels, and landmarks",
+                languageLabel: "Language",
+                browseLabel: "Browse",
+                pageTitle: "City Map",
+                pageCopy: "A clean map of shops, restaurants, hotels, and landmarks across Sharm El-Sheikh.",
+                searchLabel: "Search places",
+                searchPlaceholder: "Search by name, cuisine, type, or address",
+                mapLabel: "Map of places in Sharm El-Sheikh",
+                resultsLabel: "Results",
+                viewAll: "View all",
+                statusLoading: "Loading places...",
+                statusRefreshing: "Refreshing map data...",
+                statusError: "",
+                listTitle: "Places",
+                category_all: "All",
+                category_landmark: "Landmarks",
+                category_restaurant: "Restaurants",
+                category_shop: "Shops",
+                category_hotel: "Hotels",
+                resultsCount: "{count} results",
+                resultsMatching: "{count} {category} matching \"{query}\"",
+                resultsVisible: "{count} {category} visible on the map",
+                noResultsTitle: "No places found",
+                noResultsText: "Try a broader search or another category.",
+                showMore: "Show more",
+                cityName: "Sharm El-Sheikh",
+                cuisineLabel: "Cuisine",
+                brandLabel: "Brand",
+                operatorLabel: "Operator",
+                hoursLabel: "Hours",
+                typeLabel: "Type",
+                addressLabel: "Address",
+                directions: "Directions",
+                focusMap: "On map",
+                moreInfo: "More info"
+            },
+            ar: {
+                documentTitle: "أرشيف شرم | خريطة المدينة",
+                siteKicker: "شرم الشيخ",
+                siteTitle: "أرشيف شرم",
+                siteSubtitle: "متاجر ومطاعم وفنادق ومعالم",
+                languageLabel: "اللغة",
+                browseLabel: "تصفح",
+                pageTitle: "خريطة المدينة",
+                pageCopy: "خريطة نظيفة للمتاجر والمطاعم والفنادق والمعالم في شرم الشيخ.",
+                searchLabel: "ابحث عن الأماكن",
+                searchPlaceholder: "ابحث بالاسم أو المطبخ أو النوع أو العنوان",
+                mapLabel: "خريطة الأماكن في شرم الشيخ",
+                resultsLabel: "النتائج",
+                viewAll: "عرض الكل",
+                statusLoading: "جارٍ تحميل الأماكن...",
+                statusRefreshing: "جارٍ تحديث بيانات الخريطة...",
+                statusError: "بيانات الخريطة غير متاحة الآن. يتم عرض البيانات المحفوظة أو البديلة.",
+                listTitle: "الأماكن",
+                category_all: "الكل",
+                category_landmark: "المعالم",
+                category_restaurant: "المطاعم",
+                category_shop: "المتاجر",
+                category_hotel: "الفنادق",
+                resultsCount: "{count} نتيجة",
+                resultsMatching: "{count} من {category} تطابق \"{query}\"",
+                resultsVisible: "{count} من {category} ظاهرة على الخريطة",
+                noResultsTitle: "لا توجد أماكن مطابقة",
+                noResultsText: "جرّب بحثًا أوسع أو فئة أخرى.",
+                showMore: "عرض المزيد",
+                cityName: "شرم الشيخ",
+                cuisineLabel: "المطبخ",
+                brandLabel: "العلامة",
+                operatorLabel: "المشغل",
+                hoursLabel: "الساعات",
+                typeLabel: "النوع",
+                addressLabel: "العنوان",
+                directions: "الاتجاهات",
+                focusMap: "على الخريطة",
+                moreInfo: "مزيد من المعلومات"
+            },
+            it: {
+                documentTitle: "Sharm Archive | Mappa della citta",
+                siteKicker: "Sharm el-Sheikh",
+                siteTitle: "Sharm Archive",
+                siteSubtitle: "Negozi, ristoranti, hotel e luoghi simbolo",
+                languageLabel: "Lingua",
+                browseLabel: "Esplora",
+                pageTitle: "Mappa della citta",
+                pageCopy: "Una mappa pulita di negozi, ristoranti, hotel e luoghi simbolo a Sharm el-Sheikh.",
+                searchLabel: "Cerca luoghi",
+                searchPlaceholder: "Cerca per nome, cucina, tipo o indirizzo",
+                mapLabel: "Mappa dei luoghi a Sharm el-Sheikh",
+                resultsLabel: "Risultati",
+                viewAll: "Vedi tutto",
+                statusLoading: "Caricamento dei luoghi...",
+                statusRefreshing: "Aggiornamento dei dati della mappa...",
+                statusError: "I dati della mappa non sono disponibili ora. Mostro i luoghi salvati o di riserva.",
+                listTitle: "Luoghi",
+                category_all: "Tutti",
+                category_landmark: "Luoghi simbolo",
+                category_restaurant: "Ristoranti",
+                category_shop: "Negozi",
+                category_hotel: "Hotel",
+                resultsCount: "{count} risultati",
+                resultsMatching: "{count} {category} per \"{query}\"",
+                resultsVisible: "{count} {category} visibili sulla mappa",
+                noResultsTitle: "Nessun luogo trovato",
+                noResultsText: "Prova una ricerca piu ampia o un'altra categoria.",
+                showMore: "Mostra altro",
+                cityName: "Sharm el-Sheikh",
+                cuisineLabel: "Cucina",
+                brandLabel: "Marchio",
+                operatorLabel: "Gestore",
+                hoursLabel: "Orari",
+                typeLabel: "Tipo",
+                addressLabel: "Indirizzo",
+                directions: "Indicazioni",
+                focusMap: "Sulla mappa",
+                moreInfo: "Altre info"
+            },
+            ru: {
+                documentTitle: "Sharm Archive | Карта города",
+                siteKicker: "Шарм-эш-Шейх",
+                siteTitle: "Sharm Archive",
+                siteSubtitle: "Магазины, рестораны, отели и достопримечательности",
+                languageLabel: "Язык",
+                browseLabel: "Разделы",
+                pageTitle: "Карта города",
+                pageCopy: "Чистая карта магазинов, ресторанов, отелей и достопримечательностей Шарм-эш-Шейха.",
+                searchLabel: "Поиск мест",
+                searchPlaceholder: "Поиск по названию, кухне, типу или адресу",
+                mapLabel: "Карта мест Шарм-эш-Шейха",
+                resultsLabel: "Результаты",
+                viewAll: "Показать все",
+                statusLoading: "Загрузка мест...",
+                statusRefreshing: "Обновление данных карты...",
+                statusError: "Данные карты сейчас недоступны. Показаны сохраненные или резервные места.",
+                listTitle: "Места",
+                category_all: "Все",
+                category_landmark: "Достопримечательности",
+                category_restaurant: "Рестораны",
+                category_shop: "Магазины",
+                category_hotel: "Отели",
+                resultsCount: "{count} результатов",
+                resultsMatching: "{count} в категории \"{category}\" по запросу \"{query}\"",
+                resultsVisible: "{count} в категории \"{category}\" на карте",
+                noResultsTitle: "Ничего не найдено",
+                noResultsText: "Попробуйте более широкий запрос или другую категорию.",
+                showMore: "Показать еще",
+                cityName: "Шарм-эш-Шейх",
+                cuisineLabel: "Кухня",
+                brandLabel: "Бренд",
+                operatorLabel: "Оператор",
+                hoursLabel: "Часы",
+                typeLabel: "Тип",
+                addressLabel: "Адрес",
+                directions: "Маршрут",
+                focusMap: "На карте",
+                moreInfo: "Подробнее"
+            },
+            uk: {
+                documentTitle: "Sharm Archive | Мапа міста",
+                siteKicker: "Шарм-ель-Шейх",
+                siteTitle: "Sharm Archive",
+                siteSubtitle: "Магазини, ресторани, готелі та пам'ятки",
+                languageLabel: "Мова",
+                browseLabel: "Розділи",
+                pageTitle: "Мапа міста",
+                pageCopy: "Охайна мапа магазинів, ресторанів, готелів та пам'яток Шарм-ель-Шейха.",
+                searchLabel: "Пошук місць",
+                searchPlaceholder: "Пошук за назвою, кухнею, типом або адресою",
+                mapLabel: "Мапа місць Шарм-ель-Шейха",
+                resultsLabel: "Результати",
+                viewAll: "Показати все",
+                statusLoading: "Завантаження місць...",
+                statusRefreshing: "Оновлення даних мапи...",
+                statusError: "Дані мапи зараз недоступні. Показано збережені або резервні місця.",
+                listTitle: "Місця",
+                category_all: "Усі",
+                category_landmark: "Пам'ятки",
+                category_restaurant: "Ресторани",
+                category_shop: "Магазини",
+                category_hotel: "Готелі",
+                resultsCount: "{count} результатів",
+                resultsMatching: "{count} у категорії \"{category}\" за запитом \"{query}\"",
+                resultsVisible: "{count} у категорії \"{category}\" на мапі",
+                noResultsTitle: "Нічого не знайдено",
+                noResultsText: "Спробуйте ширший запит або іншу категорію.",
+                showMore: "Показати ще",
+                cityName: "Шарм-ель-Шейх",
+                cuisineLabel: "Кухня",
+                brandLabel: "Бренд",
+                operatorLabel: "Оператор",
+                hoursLabel: "Години",
+                typeLabel: "Тип",
+                addressLabel: "Адреса",
+                directions: "Маршрут",
+                focusMap: "На мапі",
+                moreInfo: "Детальніше"
+            }
+        };
+
+        const TYPE_LABELS = {
+            restaurant: { en: "Restaurant", ar: "مطعم", it: "Ristorante", ru: "Ресторан", uk: "Ресторан" },
+            cafe: { en: "Cafe", ar: "مقهى", it: "Cafe", ru: "Кафе", uk: "Кафе" },
+            fast_food: { en: "Fast Food", ar: "وجبات سريعة", it: "Fast food", ru: "Фастфуд", uk: "Фастфуд" },
+            food_court: { en: "Food Court", ar: "ساحة طعام", it: "Food court", ru: "Фудкорт", uk: "Фудкорт" },
+            bar: { en: "Bar", ar: "بار", it: "Bar", ru: "Бар", uk: "Бар" },
+            pub: { en: "Pub", ar: "حانة", it: "Pub", ru: "Паб", uk: "Паб" },
+            ice_cream: { en: "Ice Cream", ar: "آيس كريم", it: "Gelateria", ru: "Мороженое", uk: "Морозиво" },
+            supermarket: { en: "Supermarket", ar: "سوبر ماركت", it: "Supermercato", ru: "Супермаркет", uk: "Супермаркет" },
+            convenience: { en: "Convenience Store", ar: "متجر صغير", it: "Minimarket", ru: "Магазин у дома", uk: "Магазин біля дому" },
+            bakery: { en: "Bakery", ar: "مخبز", it: "Panetteria", ru: "Пекарня", uk: "Пекарня" },
+            pharmacy: { en: "Pharmacy", ar: "صيدلية", it: "Farmacia", ru: "Аптека", uk: "Аптека" },
+            clothes: { en: "Clothing", ar: "ملابس", it: "Abbigliamento", ru: "Одежда", uk: "Одяг" },
+            shoes: { en: "Shoes", ar: "أحذية", it: "Scarpe", ru: "Обувь", uk: "Взуття" },
+            jewelry: { en: "Jewelry", ar: "مجوهرات", it: "Gioielli", ru: "Ювелирные изделия", uk: "Ювелірні вироби" },
+            gift: { en: "Gift Shop", ar: "هدايا", it: "Negozio di regali", ru: "Магазин подарков", uk: "Магазин подарунків" },
+            souvenirs: { en: "Souvenirs", ar: "هدايا تذكارية", it: "Souvenir", ru: "Сувениры", uk: "Сувеніри" },
+            beauty: { en: "Beauty", ar: "تجميل", it: "Bellezza", ru: "Красота", uk: "Краса" },
+            mobile_phone: { en: "Mobile Phones", ar: "هواتف", it: "Telefonia", ru: "Телефоны", uk: "Телефони" },
+            hotel: { en: "Hotel", ar: "فندق", it: "Hotel", ru: "Отель", uk: "Готель" },
+            motel: { en: "Motel", ar: "موتيل", it: "Motel", ru: "Мотель", uk: "Мотель" },
+            guest_house: { en: "Guest House", ar: "بيت ضيافة", it: "Guest house", ru: "Гостевой дом", uk: "Гостьовий будинок" },
+            hostel: { en: "Hostel", ar: "نزل", it: "Ostello", ru: "Хостел", uk: "Хостел" },
+            resort: { en: "Resort", ar: "منتجع", it: "Resort", ru: "Курорт", uk: "Курорт" },
+            apartment: { en: "Serviced Apartment", ar: "شقق فندقية", it: "Residence", ru: "Апарт-отель", uk: "Апарт-готель" },
+            attraction: { en: "Attraction", ar: "معلم", it: "Attrazione", ru: "Достопримечательность", uk: "Пам'ятка" },
+            museum: { en: "Museum", ar: "متحف", it: "Museo", ru: "Музей", uk: "Музей" },
+            gallery: { en: "Gallery", ar: "معرض", it: "Galleria", ru: "Галерея", uk: "Галерея" },
+            artwork: { en: "Artwork", ar: "عمل فني", it: "Opera d'arte", ru: "Арт-объект", uk: "Мистецький об'єкт" },
+            theme_park: { en: "Theme Park", ar: "مدينة ترفيهية", it: "Parco a tema", ru: "Тематический парк", uk: "Тематичний парк" },
+            aquarium: { en: "Aquarium", ar: "أكواريوم", it: "Acquario", ru: "Аквариум", uk: "Акваріум" },
+            viewpoint: { en: "Viewpoint", ar: "نقطة مشاهدة", it: "Belvedere", ru: "Смотровая точка", uk: "Оглядовий майданчик" },
+            information: { en: "Information", ar: "معلومات", it: "Informazioni", ru: "Информация", uk: "Інформація" },
+            place_of_worship: { en: "Place of Worship", ar: "مكان عبادة", it: "Luogo di culto", ru: "Место поклонения", uk: "Місце поклоніння" },
+            water_park: { en: "Water Park", ar: "مدينة مائية", it: "Parco acquatico", ru: "Аквапарк", uk: "Аквапарк" },
+            marina: { en: "Marina", ar: "مرسى", it: "Marina", ru: "Марина", uk: "Марина" },
+            park: { en: "Park", ar: "حديقة", it: "Parco", ru: "Парк", uk: "Парк" },
+            beach: { en: "Beach", ar: "شاطئ", it: "Spiaggia", ru: "Пляж", uk: "Пляж" },
+            bay: { en: "Bay", ar: "خليج", it: "Baia", ru: "Бухта", uk: "Затока" },
+            reef: { en: "Reef", ar: "شعاب", it: "Barriera corallina", ru: "Риф", uk: "Риф" },
+            retail_area: { en: "Retail Area", ar: "منطقة تسوق", it: "Area commerciale", ru: "Торговая зона", uk: "Торгова зона" },
+            point_of_interest: { en: "Point of Interest", ar: "نقطة مهمة", it: "Punto di interesse", ru: "Точка интереса", uk: "Точка інтересу" }
+        };
+
+        const FALLBACK_PLACES = [
+            {
+                id: "fallback-al-sahaba",
+                name: "Al Sahaba Mosque",
+                category: "landmark",
+                subtype: "place_of_worship",
+                lat: 27.8607,
+                lon: 34.3047,
+                address: "Old Market, Sharm El-Sheikh",
+                tags: {
+                    "name:ar": "مسجد الصحابة"
+                }
+            },
+            {
+                id: "fallback-farsha",
+                name: "Farsha Cafe",
+                category: "restaurant",
+                subtype: "cafe",
+                lat: 27.8525,
+                lon: 34.3016,
+                address: "Hadaba, Sharm El-Sheikh",
+                tags: {}
+            },
+            {
+                id: "fallback-soho",
+                name: "SOHO Square",
+                category: "landmark",
+                subtype: "attraction",
+                lat: 27.9772,
+                lon: 34.3957,
+                address: "Shark's Bay, Sharm El-Sheikh",
+                tags: {}
+            },
+            {
+                id: "fallback-oldmarket",
+                name: "Old Market",
+                category: "shop",
+                subtype: "retail_area",
+                lat: 27.8602,
+                lon: 34.3044,
+                address: "Old Market, Sharm El-Sheikh",
+                tags: {
+                    "name:ar": "السوق القديم"
+                }
+            }
+        ];
+
+        const listPanel = document.getElementById("listPanel");
+        const searchInput = document.getElementById("universalSearch");
+        const visibleCount = document.getElementById("visibleCount");
+        const resultsSummary = document.getElementById("resultsSummary");
+        const statusText = document.getElementById("statusText");
+        const listTitle = document.getElementById("listTitle");
+        const listCount = document.getElementById("listCount");
+        const loadMoreButton = document.getElementById("loadMoreButton");
+        const fitMapButton = document.getElementById("fitMapButton");
+        const languageSelect = document.getElementById("languageSelect");
+
+        const map = L.map("map", {
+            zoomControl: false,
+            preferCanvas: true
+        }).setView(SHARM_CENTER, 12);
+
+        L.control.zoom({ position: "topright" }).addTo(map);
+
+        L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: "abcd",
+            maxZoom: 20
+        }).addTo(map);
+
+        const markerLayer = L.markerClusterGroup({
+            showCoverageOnHover: false,
+            spiderfyOnMaxZoom: true,
+            maxClusterRadius: 40
+        });
+
+        map.addLayer(markerLayer);
+
+        let allPlaces = [];
+        let filteredPlaces = [];
+        let currentFilter = "all";
+        let currentLang = localStorage.getItem("sharm-archive-language") || "en";
+        let visibleLimit = PAGE_SIZE;
+        let placeMarkers = new Map();
+        let placeDetailRequests = new Map();
+        let placeDetailCache = loadCachedDetailMap();
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function t(key, vars = {}) {
+            const languageSet = TRANSLATIONS[currentLang] || TRANSLATIONS.en;
+            let value = languageSet[key] || TRANSLATIONS.en[key] || "";
+
+            Object.entries(vars).forEach(([name, token]) => {
+                value = value.replaceAll(`{${name}}`, token);
+            });
+
+            return value;
+        }
+
+        function formatNumber(value) {
+            try {
+                return new Intl.NumberFormat(currentLang).format(value);
+            } catch (error) {
+                return String(value);
+            }
+        }
+
+        function humanize(value) {
+            return String(value || "")
+                .split(";")
+                .map((part) => part.trim().replace(/_/g, " "))
+                .filter(Boolean)
+                .map((part) => part.replace(/\b\w/g, (char) => char.toUpperCase()))
+                .join(", ");
+        }
+
+        function localizedType(typeKey) {
+            const normalizedKey = (typeKey || "point_of_interest").toLowerCase();
+            const dictionary = TYPE_LABELS[normalizedKey];
+            if (dictionary) {
+                return dictionary[currentLang] || dictionary.en;
+            }
+            return humanize(normalizedKey);
+        }
+
+        function getCategoryLabel(category) {
+            return t(`category_${category}`);
+        }
+
+        function getLocalizedName(place) {
+            const translated = place.tags?.[`name:${currentLang}`];
+            return translated || place.name;
+        }
+
+        function getLocalizedSubtype(place) {
+            return localizedType(place.subtype);
+        }
+
+        function getLocalizedAddress(place) {
+            return place.address === "Sharm El-Sheikh" ? t("cityName") : place.address;
+        }
+
+        function getPlaceDetailText(place) {
+            const details = [];
+
+            if (place.category === "restaurant" && place.tags?.cuisine) {
+                details.push(`${t("cuisineLabel")}: ${humanize(place.tags.cuisine)}`);
+            }
+
+            if (place.category === "hotel" && place.tags?.stars) {
+                details.push(`${t("typeLabel")}: ${getLocalizedSubtype(place)} ${place.tags.stars}★`);
+            }
+
+            if (place.category === "shop" && place.tags?.brand) {
+                details.push(`${t("brandLabel")}: ${place.tags.brand}`);
+            } else if (place.tags?.operator) {
+                details.push(`${t("operatorLabel")}: ${place.tags.operator}`);
+            }
+
+            if (place.tags?.opening_hours) {
+                details.push(`${t("hoursLabel")}: ${place.tags.opening_hours}`);
+            }
+
+            if (!details.length) {
+                details.push(`${t("typeLabel")}: ${getLocalizedSubtype(place)}`);
+            }
+
+            return details.slice(0, 2).join(" | ");
+        }
+
+        function classifyPlace(tags = {}) {
+            const amenity = tags.amenity || "";
+            const tourism = tags.tourism || "";
+
+            if (["hotel", "motel", "guest_house", "hostel", "resort", "apartment"].includes(tourism)) {
+                return "hotel";
+            }
+
+            if (tags.shop) {
+                return "shop";
+            }
+
+            if (["restaurant", "cafe", "fast_food", "food_court", "bar", "pub", "ice_cream"].includes(amenity)) {
+                return "restaurant";
+            }
+
+            if (tags.tourism || tags.historic || amenity === "place_of_worship" || tags.leisure || tags.natural || tags.man_made) {
+                return "landmark";
+            }
+
+            return null;
+        }
+
+        function deriveSubtype(tags = {}) {
+            return [
+                tags.shop,
+                tags.amenity,
+                tags.tourism,
+                tags.historic,
+                tags.leisure,
+                tags.natural,
+                tags.man_made
+            ].find(Boolean) || "point_of_interest";
+        }
+
+        function deriveAddress(tags = {}) {
+            const parts = [
+                tags["addr:street"],
+                tags["addr:housenumber"],
+                tags["addr:suburb"],
+                tags["addr:city"]
+            ].filter(Boolean);
+
+            return parts.length ? parts.join(", ") : "Sharm El-Sheikh";
+        }
+
+        function buildBoundsQuery(bounds) {
+            return `
+[out:json][timeout:60];
+(
+  nwr["shop"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["amenity"~"^(restaurant|cafe|fast_food|food_court|bar|pub|ice_cream)$"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["tourism"~"^(hotel|motel|guest_house|hostel|resort|apartment)$"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["tourism"~"^(attraction|museum|gallery|artwork|theme_park|aquarium|viewpoint|information)$"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["historic"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["amenity"="place_of_worship"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["leisure"~"^(water_park|marina|park)$"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+  nwr["natural"~"^(beach|bay|cape|reef)$"]["name"](${bounds.south},${bounds.west},${bounds.north},${bounds.east});
+);
+out center tags;
+            `.trim();
+        }
+
+        function loadCachedPlaces() {
+            try {
+                const raw = sessionStorage.getItem(CACHE_KEY);
+                if (!raw) {
+                    return null;
+                }
+
+                const payload = JSON.parse(raw);
+                if (!payload.savedAt || !Array.isArray(payload.places)) {
+                    return null;
+                }
+
+                if (Date.now() - payload.savedAt > CACHE_MAX_AGE) {
+                    return null;
+                }
+
+                return payload.places;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        function saveCachedPlaces(places) {
+            try {
+                sessionStorage.setItem(CACHE_KEY, JSON.stringify({
+                    savedAt: Date.now(),
+                    places
+                }));
+            } catch (error) {
+                console.warn("Could not cache places:", error);
+            }
+        }
+
+        function loadCachedDetailMap() {
+            try {
+                const raw = sessionStorage.getItem(DETAIL_CACHE_KEY);
+                if (!raw) {
+                    return {};
+                }
+
+                const payload = JSON.parse(raw);
+                if (!payload.savedAt || !payload.details || typeof payload.details !== "object") {
+                    return {};
+                }
+
+                if (Date.now() - payload.savedAt > DETAIL_CACHE_MAX_AGE) {
+                    return {};
+                }
+
+                return payload.details;
+            } catch (error) {
+                return {};
+            }
+        }
+
+        function saveCachedDetailMap() {
+            try {
+                sessionStorage.setItem(DETAIL_CACHE_KEY, JSON.stringify({
+                    savedAt: Date.now(),
+                    details: placeDetailCache
+                }));
+            } catch (error) {
+                console.warn("Could not cache place details:", error);
+            }
+        }
+
+        function buildCommonsFileUrl(fileName) {
+            if (!fileName) {
+                return "";
+            }
+
+            const normalized = String(fileName)
+                .replace(/^File:/i, "")
+                .trim()
+                .replace(/ /g, "_");
+
+            return normalized
+                ? `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(normalized)}`
+                : "";
+        }
+
+        function normalizeExternalUrl(url) {
+            if (!url) {
+                return "";
+            }
+
+            if (/^https?:\/\//i.test(url)) {
+                return url;
+            }
+
+            if (/^www\./i.test(url)) {
+                return `https://${url}`;
+            }
+
+            return "";
+        }
+
+        function getTagImageUrl(tags = {}) {
+            if (normalizeExternalUrl(tags.image)) {
+                return normalizeExternalUrl(tags.image);
+            }
+
+            if (tags.wikimedia_commons) {
+                return buildCommonsFileUrl(tags.wikimedia_commons);
+            }
+
+            if (/^File:/i.test(tags.image || "")) {
+                return buildCommonsFileUrl(tags.image);
+            }
+
+            return "";
+        }
+
+        function mergeDescriptions(baseDescriptions = {}, incomingDescriptions = {}) {
+            return {
+                ...baseDescriptions,
+                ...incomingDescriptions
+            };
+        }
+
+        function mergePlaceDetails(place, incomingDetails = {}) {
+            const existing = place.details || {};
+            const merged = {
+                image: existing.image || incomingDetails.image || "",
+                moreUrl: existing.moreUrl || incomingDetails.moreUrl || "",
+                descriptions: mergeDescriptions(existing.descriptions, incomingDetails.descriptions)
+            };
+
+            place.details = merged;
+            placeDetailCache[place.id] = merged;
+            saveCachedDetailMap();
+            return merged;
+        }
+
+        function getSeedDetails(place) {
+            const descriptions = {};
+
+            ["en", "ar", "it", "ru", "uk"].forEach((lang) => {
+                const value = place.tags?.[`description:${lang}`];
+                if (value) {
+                    descriptions[lang] = value;
+                }
+            });
+
+            if (place.tags?.description && !descriptions.en) {
+                descriptions.en = place.tags.description;
+            }
+
+            return {
+                image: getTagImageUrl(place.tags),
+                moreUrl: normalizeExternalUrl(place.tags?.website),
+                descriptions
+            };
+        }
+
+        function getLocalizedDescription(place) {
+            const descriptions = place.details?.descriptions || {};
+
+            return descriptions[currentLang]
+                || descriptions.en
+                || Object.values(descriptions)[0]
+                || "";
+        }
+
+        function hasExternalDetailSource(place) {
+            return Boolean(
+                place.tags?.image
+                || place.tags?.wikimedia_commons
+                || place.tags?.wikipedia
+                || place.tags?.wikidata
+                || place.tags?.website
+                || place.tags?.description
+                || place.tags?.["description:en"]
+                || place.tags?.["description:ar"]
+                || place.tags?.["description:it"]
+                || place.tags?.["description:ru"]
+                || place.tags?.["description:uk"]
+            );
+        }
+
+        async function fetchWikipediaDetails(wikipediaTag) {
+            if (!wikipediaTag || !wikipediaTag.includes(":")) {
+                return {};
+            }
+
+            const [wikiLanguage, ...titleParts] = wikipediaTag.split(":");
+            const wikiTitle = titleParts.join(":").trim().replace(/ /g, "_");
+
+            if (!wikiLanguage || !wikiTitle) {
+                return {};
+            }
+
+            const response = await fetch(`https://${wikiLanguage}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wikiTitle)}`);
+            if (!response.ok) {
+                return {};
+            }
+
+            const summary = await response.json();
+            const descriptions = {};
+
+            if (summary.extract) {
+                descriptions[wikiLanguage] = summary.extract;
+            }
+
+            return {
+                image: summary.originalimage?.source || summary.thumbnail?.source || "",
+                moreUrl: summary.content_urls?.desktop?.page || "",
+                descriptions
+            };
+        }
+
+        async function fetchWikidataDetails(wikidataId) {
+            if (!wikidataId) {
+                return {};
+            }
+
+            const response = await fetch(`https://www.wikidata.org/wiki/Special:EntityData/${encodeURIComponent(wikidataId)}.json`);
+            if (!response.ok) {
+                return {};
+            }
+
+            const data = await response.json();
+            const entity = data.entities?.[wikidataId];
+
+            if (!entity) {
+                return {};
+            }
+
+            const descriptions = {};
+            if (entity.descriptions?.[currentLang]?.value) {
+                descriptions[currentLang] = entity.descriptions[currentLang].value;
+            }
+            if (entity.descriptions?.en?.value && !descriptions.en) {
+                descriptions.en = entity.descriptions.en.value;
+            }
+
+            const sitelink = entity.sitelinks?.[`${currentLang}wiki`] || entity.sitelinks?.enwiki;
+            let moreUrl = "";
+
+            if (sitelink?.title && sitelink?.site) {
+                const wikiLanguage = sitelink.site.replace(/wiki$/, "");
+                moreUrl = `https://${wikiLanguage}.wikipedia.org/wiki/${encodeURIComponent(sitelink.title.replace(/ /g, "_"))}`;
+            }
+
+            const imageClaim = entity.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+
+            return {
+                image: imageClaim ? buildCommonsFileUrl(imageClaim) : "",
+                moreUrl,
+                descriptions
+            };
+        }
+
+        function getDirectionsUrl(place) {
+            return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${place.lat},${place.lon}`)}`;
+        }
+
+        function getMoreInfoUrl(place) {
+            return place.details?.moreUrl || normalizeExternalUrl(place.tags?.website) || "";
+        }
+
+        function buildImageHtml(place, className) {
+            const imageUrl = place.details?.image;
+
+            if (!imageUrl) {
+                return "";
+            }
+
+            const localizedName = escapeHtml(getLocalizedName(place));
+
+            return `
+                <div class="${className}">
+                    <img
+                        class="${className === "item-media" ? "item-image" : "popup-image"}"
+                        src="${escapeHtml(imageUrl)}"
+                        alt="${localizedName}"
+                        loading="lazy"
+                        referrerpolicy="no-referrer"
+                        onerror="this.parentElement.remove()"
+                    >
+                </div>
+            `;
+        }
+
+        function buildPopupHtml(place) {
+            const moreInfoUrl = getMoreInfoUrl(place);
+            const description = getLocalizedDescription(place);
+
+            return `
+                <div class="popup-card">
+                    ${buildImageHtml(place, "popup-media")}
+                    <div class="popup-meta">
+                        <span class="swatch" style="background:${CATEGORY_CONFIG[place.category].color};"></span>
+                        <span>${escapeHtml(getCategoryLabel(place.category))}</span>
+                    </div>
+                    <h3>${escapeHtml(getLocalizedName(place))}</h3>
+                    <p>${escapeHtml(description || getPlaceDetailText(place))}</p>
+                    <div class="meta-row">
+                        <span class="meta-pill">${escapeHtml(getLocalizedSubtype(place))}</span>
+                        <span class="meta-pill">${escapeHtml(getLocalizedAddress(place))}</span>
+                    </div>
+                    <div class="popup-actions">
+                        <a class="action-link" href="${escapeHtml(getDirectionsUrl(place))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("directions"))}</a>
+                        ${moreInfoUrl ? `<a class="action-link" href="${escapeHtml(moreInfoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("moreInfo"))}</a>` : ""}
+                    </div>
+                </div>
+            `;
+        }
+
+        function buildCardInner(place) {
+            const description = getLocalizedDescription(place);
+            const moreInfoUrl = getMoreInfoUrl(place);
+
+            return `
+                ${buildImageHtml(place, "item-media")}
+                <div class="item-topline">
+                    <span class="cat-tag">
+                        <span class="swatch" style="background:${CATEGORY_CONFIG[place.category].color};"></span>
+                        <span>${escapeHtml(getCategoryLabel(place.category))}</span>
+                    </span>
+                    <span class="meta-pill">${escapeHtml(getLocalizedSubtype(place))}</span>
+                </div>
+                <h3>${escapeHtml(getLocalizedName(place))}</h3>
+                <p>${escapeHtml(getPlaceDetailText(place))}</p>
+                ${description ? `<p class="item-description">${escapeHtml(description)}</p>` : ""}
+                <div class="meta-row">
+                    <span class="meta-pill">${escapeHtml(getLocalizedAddress(place))}</span>
+                </div>
+                <div class="item-actions">
+                    <button class="action-button" type="button" data-action="focus">${escapeHtml(t("focusMap"))}</button>
+                    <a class="action-link" href="${escapeHtml(getDirectionsUrl(place))}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("directions"))}</a>
+                    ${moreInfoUrl ? `<a class="action-link" href="${escapeHtml(moreInfoUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(t("moreInfo"))}</a>` : ""}
+                </div>
+            `;
+        }
+
+        function populatePlaceCard(card, place) {
+            card.innerHTML = buildCardInner(place);
+
+            const focusButton = card.querySelector('[data-action="focus"]');
+            if (focusButton) {
+                focusButton.addEventListener("click", () => focusPlace(place.id));
+            }
+        }
+
+        function queuePlaceRefresh(place) {
+            const marker = placeMarkers.get(place.id);
+            if (marker) {
+                marker.setPopupContent(buildPopupHtml(place));
+            }
+
+            const card = listPanel.querySelector(`[data-place-id="${place.id}"]`);
+            if (card) {
+                populatePlaceCard(card, place);
+            }
+        }
+
+        async function ensurePlaceDetails(place) {
+            if (placeDetailRequests.has(place.id)) {
+                return placeDetailRequests.get(place.id);
+            }
+
+            if (!place.details) {
+                place.details = placeDetailCache[place.id] || getSeedDetails(place);
+            }
+
+            const needsImage = !place.details.image;
+            const needsDescription = !getLocalizedDescription(place);
+            const needsMoreUrl = !getMoreInfoUrl(place);
+
+            if (!hasExternalDetailSource(place) || (!needsImage && !needsDescription && !needsMoreUrl)) {
+                return place.details;
+            }
+
+            const request = (async () => {
+                let nextDetails = getSeedDetails(place);
+
+                if (place.tags?.wikipedia) {
+                    const wikipediaDetails = await fetchWikipediaDetails(place.tags.wikipedia);
+                    nextDetails = {
+                        image: nextDetails.image || wikipediaDetails.image || "",
+                        moreUrl: nextDetails.moreUrl || wikipediaDetails.moreUrl || "",
+                        descriptions: mergeDescriptions(nextDetails.descriptions, wikipediaDetails.descriptions)
+                    };
+                }
+
+                if (place.tags?.wikidata && (!nextDetails.image || !Object.keys(nextDetails.descriptions || {}).length || !nextDetails.moreUrl)) {
+                    const wikidataDetails = await fetchWikidataDetails(place.tags.wikidata);
+                    nextDetails = {
+                        image: nextDetails.image || wikidataDetails.image || "",
+                        moreUrl: nextDetails.moreUrl || wikidataDetails.moreUrl || "",
+                        descriptions: mergeDescriptions(nextDetails.descriptions, wikidataDetails.descriptions)
+                    };
+                }
+
+                mergePlaceDetails(place, nextDetails);
+                queuePlaceRefresh(place);
+                return place.details;
+            })()
+                .catch((error) => {
+                    console.warn("Could not enrich place details:", error);
+                    mergePlaceDetails(place, getSeedDetails(place));
+                    return place.details;
+                })
+                .finally(() => {
+                    placeDetailRequests.delete(place.id);
+                });
+
+            placeDetailRequests.set(place.id, request);
+            return request;
+        }
+
+        async function getSharmBounds() {
+            const params = new URLSearchParams({
+                q: "Sharm El Sheikh, South Sinai, Egypt",
+                format: "jsonv2",
+                limit: "1"
+            });
+
+            const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+
+            if (!response.ok) {
+                throw new Error(`Nominatim returned ${response.status}`);
+            }
+
+            const results = await response.json();
+            const match = results[0];
+
+            if (!match || !Array.isArray(match.boundingbox) || match.boundingbox.length !== 4) {
+                throw new Error("No Sharm bounding box available");
+            }
+
+            const [south, north, west, east] = match.boundingbox.map(Number);
+            return { south, west, north, east };
+        }
+
+        async function fetchPlaces() {
+            const cachedPlaces = loadCachedPlaces();
+
+            if (cachedPlaces?.length) {
+                allPlaces = cachedPlaces;
+                setStatus(t("statusRefreshing"), "");
+                render();
+            } else {
+                setStatus(t("statusLoading"), "");
+            }
+
+            let bounds = DEFAULT_BOUNDS;
+
+            try {
+                bounds = await getSharmBounds();
+            } catch (error) {
+                console.warn("Using default bounds:", error);
+            }
+
+            map.fitBounds([
+                [bounds.south, bounds.west],
+                [bounds.north, bounds.east]
+            ], { padding: [18, 18] });
+
+            try {
+                const response = await fetch("https://overpass-api.de/api/interpreter", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8"
+                    },
+                    body: `data=${encodeURIComponent(buildBoundsQuery(bounds))}`
+                });
+
+                if (!response.ok) {
+                    throw new Error(`Overpass returned ${response.status}`);
+                }
+
+                const data = await response.json();
+                allPlaces = transformPlaces(data.elements || []);
+                saveCachedPlaces(allPlaces);
+                setStatus("", "");
+                render();
+            } catch (error) {
+                console.error(error);
+                if (!allPlaces.length) {
+                    allPlaces = FALLBACK_PLACES;
+                    render();
+                }
+                setStatus(t("statusError"), "error");
+            }
+        }
+
+        function transformPlaces(elements) {
+            const seen = new Set();
+            const places = [];
+
+            elements.forEach((element) => {
+                const tags = element.tags || {};
+                const category = classifyPlace(tags);
+                const lat = element.lat ?? element.center?.lat;
+                const lon = element.lon ?? element.center?.lon;
+
+                if (!category || !lat || !lon || !tags.name) {
+                    return;
+                }
+
+                const key = `${element.type}-${element.id}`;
+                if (seen.has(key)) {
+                    return;
+                }
+
+                seen.add(key);
+                places.push({
+                    id: key,
+                    name: tags.name,
+                    category,
+                    subtype: deriveSubtype(tags),
+                    lat,
+                    lon,
+                    address: deriveAddress(tags),
+                    tags,
+                    details: placeDetailCache[key] || getSeedDetails({ tags })
+                });
+            });
+
+            return places.sort((left, right) => {
+                const categoryCompare = left.category.localeCompare(right.category);
+                if (categoryCompare !== 0) {
+                    return categoryCompare;
+                }
+
+                return left.name.localeCompare(right.name);
+            });
+        }
+
+        function setStatus(message, mode) {
+            statusText.textContent = message;
+            statusText.className = "status-text";
+            if (mode) {
+                statusText.classList.add(mode);
+            }
+        }
+
+        function updateCounts() {
+            const counts = {
+                all: allPlaces.length,
+                landmark: allPlaces.filter((place) => place.category === "landmark").length,
+                restaurant: allPlaces.filter((place) => place.category === "restaurant").length,
+                shop: allPlaces.filter((place) => place.category === "shop").length,
+                hotel: allPlaces.filter((place) => place.category === "hotel").length
+            };
+
+            Object.entries(counts).forEach(([category, value]) => {
+                const node = document.getElementById(`count-${category}`);
+                if (node) {
+                    node.textContent = formatNumber(value);
+                }
+            });
+        }
+
+        function getSearchHaystack(place) {
+            return [
+                getLocalizedName(place),
+                getLocalizedSubtype(place),
+                getLocalizedAddress(place),
+                place.tags?.name,
+                place.tags?.["name:ar"],
+                place.tags?.["name:it"],
+                place.tags?.["name:ru"],
+                place.tags?.["name:uk"],
+                place.tags?.cuisine,
+                place.tags?.brand,
+                place.tags?.operator,
+                place.tags?.opening_hours,
+                place.tags?.shop,
+                place.tags?.amenity,
+                place.tags?.tourism,
+                place.tags?.historic
+            ].filter(Boolean).join(" ").toLowerCase();
+        }
+
+        function getFilteredPlaces() {
+            const query = searchInput.value.trim().toLowerCase();
+
+            return allPlaces.filter((place) => {
+                const matchesCategory = currentFilter === "all" || place.category === currentFilter;
+                if (!matchesCategory) {
+                    return false;
+                }
+
+                if (!query) {
+                    return true;
+                }
+
+                return getSearchHaystack(place).includes(query);
+            }).sort((left, right) => {
+                if (currentFilter === "shop") {
+                    return getLocalizedName(left).localeCompare(getLocalizedName(right), currentLang);
+                }
+                return getLocalizedName(left).localeCompare(getLocalizedName(right), currentLang);
+            });
+        }
+
+        function createMarker(place) {
+            const color = CATEGORY_CONFIG[place.category].color;
+            const marker = L.marker([place.lat, place.lon], {
+                icon: L.divIcon({
+                    className: "",
+                    html: `<div class="map-pin" style="--pin-color:${color};"></div>`,
+                    iconSize: [15, 15],
+                    iconAnchor: [8, 8],
+                    popupAnchor: [0, -8]
+                }),
+                title: getLocalizedName(place)
+            });
+
+            marker.on("popupopen", () => {
+                void ensurePlaceDetails(place);
+            });
+
+            placeMarkers.set(place.id, marker);
+            return marker;
+        }
+
+        function updatePopup(marker, place) {
+            marker.bindPopup(buildPopupHtml(place));
+        }
+
+        function renderMarkers(places) {
+            markerLayer.clearLayers();
+
+            places.forEach((place) => {
+                const marker = placeMarkers.get(place.id) || createMarker(place);
+                updatePopup(marker, place);
+                marker.options.title = getLocalizedName(place);
+                markerLayer.addLayer(marker);
+            });
+        }
+
+        function renderList(places) {
+            listPanel.innerHTML = "";
+
+            if (!places.length) {
+                if (!allPlaces.length) {
+                    listPanel.innerHTML = `
+                        <div class="empty-state">
+                            <h3>${escapeHtml(t("statusLoading"))}</h3>
+                            <p>${escapeHtml(t("pageCopy"))}</p>
+                        </div>
+                    `;
+                    loadMoreButton.hidden = true;
+                    return;
+                }
+
+                listPanel.innerHTML = `
+                    <div class="empty-state">
+                        <h3>${escapeHtml(t("noResultsTitle"))}</h3>
+                        <p>${escapeHtml(t("noResultsText"))}</p>
+                    </div>
+                `;
+                loadMoreButton.hidden = true;
+                return;
+            }
+
+            const visibleItems = places.slice(0, visibleLimit);
+
+            visibleItems.forEach((place) => {
+                const card = document.createElement("article");
+                card.className = "item-card";
+                card.dataset.placeId = place.id;
+                card.setAttribute("role", "listitem");
+                card.setAttribute(
+                    "aria-label",
+                    `${getLocalizedName(place)}, ${getLocalizedSubtype(place)}, ${getLocalizedAddress(place)}`
+                );
+                populatePlaceCard(card, place);
+                listPanel.appendChild(card);
+                if (hasExternalDetailSource(place)) {
+                    void ensurePlaceDetails(place);
+                }
+            });
+
+            const remaining = places.length - visibleItems.length;
+            loadMoreButton.hidden = remaining <= 0;
+            loadMoreButton.textContent = remaining > 0
+                ? `${t("showMore")} (${formatNumber(remaining)})`
+                : t("showMore");
+        }
+
+        function fitMapToPlaces(places) {
+            if (!places.length) {
+                return;
+            }
+
+            const bounds = L.latLngBounds(places.map((place) => [place.lat, place.lon]));
+            map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+        }
+
+        function render() {
+            updateCounts();
+            filteredPlaces = getFilteredPlaces();
+            renderMarkers(filteredPlaces);
+            renderList(filteredPlaces);
+
+            const countText = formatNumber(filteredPlaces.length);
+            const activeCategory = getCategoryLabel(currentFilter);
+            const query = searchInput.value.trim();
+
+            visibleCount.textContent = countText;
+            resultsSummary.textContent = query
+                ? t("resultsMatching", { count: countText, category: activeCategory, query })
+                : t("resultsVisible", { count: countText, category: activeCategory });
+            listTitle.textContent = currentFilter === "all" ? t("listTitle") : activeCategory;
+            listCount.textContent = t("resultsCount", { count: countText });
+        }
+
+        function focusPlace(placeId) {
+            const place = filteredPlaces.find((entry) => entry.id === placeId) || allPlaces.find((entry) => entry.id === placeId);
+            const marker = placeMarkers.get(placeId);
+
+            if (!place || !marker) {
+                return;
+            }
+
+            map.setView([place.lat, place.lon], 17, { animate: true });
+            markerLayer.zoomToShowLayer(marker, () => marker.openPopup());
+        }
+
+        function applyTranslations() {
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = LANGUAGE_META[currentLang]?.dir || "ltr";
+            document.title = t("documentTitle");
+
+            document.getElementById("siteKicker").textContent = t("siteKicker");
+            document.getElementById("siteTitle").textContent = t("siteTitle");
+            document.getElementById("siteSubtitle").textContent = t("siteSubtitle");
+            document.getElementById("languageLabel").textContent = t("languageLabel");
+            document.getElementById("browseLabel").textContent = t("browseLabel");
+            document.getElementById("pageTitle").textContent = t("pageTitle");
+            document.getElementById("pageCopy").textContent = t("pageCopy");
+            document.getElementById("resultsLabel").textContent = t("resultsLabel");
+            document.getElementById("searchLabel").textContent = t("searchLabel");
+            document.getElementById("label-all").textContent = getCategoryLabel("all");
+            document.getElementById("label-landmark").textContent = getCategoryLabel("landmark");
+            document.getElementById("label-restaurant").textContent = getCategoryLabel("restaurant");
+            document.getElementById("label-shop").textContent = getCategoryLabel("shop");
+            document.getElementById("label-hotel").textContent = getCategoryLabel("hotel");
+            document.getElementById("map").setAttribute("aria-label", t("mapLabel"));
+            searchInput.placeholder = t("searchPlaceholder");
+            searchInput.setAttribute("aria-label", t("searchLabel"));
+            fitMapButton.textContent = t("viewAll");
+            languageSelect.value = currentLang;
+
+            if (statusText.classList.contains("error")) {
+                setStatus(t("statusError"), "error");
+            } else if (statusText.textContent) {
+                if (allPlaces.length) {
+                    setStatus(t("statusRefreshing"), "");
+                } else {
+                    setStatus(t("statusLoading"), "");
+                }
+            }
+
+            render();
+        }
+
+        document.querySelectorAll(".category-list button").forEach((button) => {
+            button.addEventListener("click", () => {
+                currentFilter = button.dataset.filter;
+                visibleLimit = PAGE_SIZE;
+
+                document.querySelectorAll(".category-list button").forEach((node) => {
+                    node.classList.remove("active-cat");
+                    node.setAttribute("aria-pressed", "false");
+                });
+
+                button.classList.add("active-cat");
+                button.setAttribute("aria-pressed", "true");
+                render();
+            });
+        });
+
+        searchInput.addEventListener("input", () => {
+            visibleLimit = PAGE_SIZE;
+            render();
+        });
+
+        loadMoreButton.addEventListener("click", () => {
+            visibleLimit += PAGE_SIZE;
+            renderList(filteredPlaces);
+        });
+
+        fitMapButton.addEventListener("click", () => {
+            fitMapToPlaces(filteredPlaces);
+        });
+
+        languageSelect.addEventListener("change", (event) => {
+            currentLang = event.target.value;
+            localStorage.setItem("sharm-archive-language", currentLang);
+            applyTranslations();
+        });
+
+        applyTranslations();
+        fetchPlaces();
+    </script>
+</body>
+</html>
